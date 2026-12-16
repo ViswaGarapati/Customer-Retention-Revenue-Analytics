@@ -1,31 +1,492 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Retention ledger · Revenue analytics</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retention ledger · Subscription analytics</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f3ef;color:#182d32;font:15px/1.5 "Inter",system-ui,sans-serif}main{max-width:1250px;padding:36px clamp(16px,4vw,58px);margin:auto}header{border-bottom:2px solid #184247;display:flex;justify-content:space-between;align-items:end;gap:22px;padding-bottom:20px;flex-wrap:wrap}h1{font:normal clamp(35px,5vw,64px)/1.06 Georgia,serif;margin:8px 0}h2{font:normal 26px Georgia,serif;margin:0 0 10px}p{margin:4px 0;color:#486166}label{font-size:12px;font-weight:650;display:grid;gap:4px}select{padding:9px;border:1px solid #9aa9a7;border-radius:5px;color:inherit;background:white}aside,.cards,.grid{display:flex;gap:12px}.cards{margin:22px 0;display:grid;grid-template-columns:repeat(4,1fr)}article,section{padding:20px;background:#fff;border:1px solid #d5ddda;border-radius:8px}article:first-child{background:#14464a;color:white}article strong{display:block;font-size:clamp(20px,2.4vw,34px)}small{opacity:.78}.grid{display:grid;grid-template-columns:1.35fr 1fr;margin-bottom:14px}section{min-width:0}.scroll{overflow:auto;max-height:430px}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:6px 7px;border-bottom:1px solid #e4e9e6;white-space:nowrap}th:first-child,td:first-child{text-align:left}thead{position:sticky;top:0;background:#fff}svg{width:100%;height:auto;display:block}.sub{font-size:13px;margin:0 0 12px}footer{margin:16px 0;color:#4c6261}@media(max-width:750px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}main{padding:16px}article,section{padding:14px}}
-</style><main><header><div><small>SUBSCRIPTION ANALYTICS &nbsp;/&nbsp; SIMULATED DATA</small><h1>Retention ledger</h1><p>Customer retention and recurring revenue in INR</p></div><aside><label>Reporting month<select id="period"></select></label><label>Acquisition channel<select id="channel"></select></label></aside></header>
-<div class="cards" id="cards"></div><div class="grid"><section><h2>Recurring revenue</h2><p class="sub">Month-end contracted MRR through the selected month</p><div id="trend"></div></section><section><h2>Revenue bridge</h2><div id="bridge"></div></section></div>
-<div class="grid"><section><h2>Customer retention by cohort</h2><p class="sub">Share of the original cohort active at each age, including win-backs. Dashes indicate incomplete follow-up.</p><div class="scroll" id="cohorts"></div></section><section><h2>Payment recovery</h2><p class="sub">Monthly invoice and retry outcomes</p><div id="payments"></div></section></div><footer>All amounts use monthly contracts. Net revenue retention excludes new customers and win-backs.</footer></main>
-<script>
-const data=__DATA__;
-const el=id=>document.getElementById(id), months=[...new Set(data.monthly_kpi.map(r=>r.month))].sort();
-const fmt=new Intl.NumberFormat('en-IN'), money=x=>'₹'+fmt.format(x/100), pct=(a,b)=>b?(100*a/b).toFixed(1)+'%':'—';
-const table=(headers,rows)=>'<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
-function options(id,values){for(const v of values)el(id).add(new Option(v,v));el(id).onchange=draw}
-options('period',months);el('period').value=months.at(-1);options('channel',['All',...new Set(data.monthly_kpi.map(r=>r.channel))]);
-function draw(){
- const m=el('period').value,ch=el('channel').value, match=r=>ch==='All'||r.channel===ch;
- const ledger=data.monthly_kpi.filter(match),current=ledger.filter(r=>r.month===m);
- const sum=(rows,k)=>rows.reduce((s,r)=>s+r[k],0),v=k=>sum(current,k),begin=v('opening');
- const card=(label,value,detail)=>'<article><small>'+label+'</small><strong>'+value+'</strong><small>'+detail+'</small></article>';
- el('cards').innerHTML=card('Closing MRR',money(v('closing')),'Monthly recurring revenue')+card('Active customers',fmt.format(v('ending_logos')),'At month end')+card('Net revenue retention',pct(begin-v('churn')-v('contraction')+v('expansion'),begin),'Opening customer base')+card('Gross revenue retention',pct(begin-v('churn')-v('contraction'),begin),'Before expansion');
- const visible=months.filter(x=>x<=m),series=visible.map(x=>sum(ledger.filter(r=>r.month===x),'closing')),high=Math.max(...series,1);
- const x=i=>70+470*i/Math.max(1,series.length-1),y=n=>170-145*n/high;
- const points=series.map((n,i)=>x(i)+','+y(n)).join(' ');
- el('trend').innerHTML='<svg viewBox="0 0 575 205" role="img" aria-label="Closing MRR trend in lakh rupees">'+[0,.5,1].map(f=>'<line x1="70" x2="540" y1="'+y(f*high)+'" y2="'+y(f*high)+'" stroke="#d6dfdc"/><text x="62" text-anchor="end" y="'+(y(f*high)+4)+'" font-size="12">'+(high*f/1e7).toFixed(1)+' L</text>').join('')+'<polyline points="'+points+'" fill="none" stroke="#147771" stroke-width="4"/>'+series.map((n,i)=>'<circle cx="'+x(i)+'" cy="'+y(n)+'" r="3" fill="#147771"><title>'+visible[i]+': '+money(n)+'</title></circle>').join('')+'<text x="70" y="198">'+visible[0].slice(0,7)+'</text><text x="540" y="198" text-anchor="end">'+m.slice(0,7)+'</text></svg>';
- el('bridge').innerHTML=table(['Movement','MRR'],[['Opening',begin],['New',v('new_mrr')],['Expansion',v('expansion')],['Reactivation',v('winback')],['Contraction',-v('contraction')],['Churn',-v('churn')],['Closing',v('closing')]].map(([a,b])=>[a,money(b)]));
- const rows=data.cohorts.filter(r=>match(r)&&r.month<=m),ages=[0,1,3,6,12,18,24];
- el('cohorts').innerHTML=table(['Signup','Size',...ages.map(a=>'M'+a)],visible.slice().reverse().map(c=>{const cohort=rows.filter(r=>r.joined===c);return [c.slice(0,7),sum(cohort.filter(r=>r.age===0),'cohort_size'),...ages.map(a=>{const cell=cohort.filter(r=>r.age===a);return pct(sum(cell,'active'),sum(cell,'cohort_size'))})]}));
- const bills=data.collections.filter(r=>match(r)&&r.month===m),p=k=>sum(bills,k);
- el('payments').innerHTML=table(['Metric','Value'],[['Invoices',p('invoices')],['Billed',money(p('billed'))],['Collected',money(p('collected'))],['Unpaid',money(p('unpaid'))],['First attempts failed',p('failed')],['Recovered on retry',p('recovered')],['Recovery rate',pct(p('recovered'),p('failed'))]]);
+:root {
+  --ink:#152f30; --muted:#536b6d; --line:#dfe6e4; --paper:#f3f6f5;
+  --teal:#007961; --red:#b3412d; --dark:#103e39;
 }
+* {box-sizing:border-box}
+body {margin:0; background:var(--paper); color:var(--ink); font:14px/1.45 Inter,system-ui,sans-serif; font-variant-numeric:tabular-nums}
+main {max-width:1360px; padding:28px clamp(16px,4vw,62px); margin:auto}
+header,.row,.controls,.filters,.key {display:flex; align-items:center; gap:12px}
+header,.row {justify-content:space-between; flex-wrap:wrap}
+header {margin-bottom:22px}
+.key {gap:9px; color:var(--teal); font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase}
+.key span {color:var(--muted); letter-spacing:.6px; font-weight:500}
+h1,h2,p {margin:0}
+h1 {font-size:clamp(31px,3vw,40px); line-height:1.15; letter-spacing:-1.6px; margin-top:5px; font-weight:660}
+h2 {font-size:18px; letter-spacing:-.45px; font-weight:650}
+p,small,footer,label {font-size:12px; color:var(--muted)}
+p {margin-top:5px; line-height:1.55}
+label {font-weight:550; display:grid; gap:5px; min-width:0}
+.filters {align-items:end; flex-wrap:wrap}
+select,button {font:inherit; font-size:13px; font-weight:550; color:inherit; background:#fff; cursor:pointer; border:1px solid #cfdad7; border-radius:7px; padding:0 13px; height:39px}
+select {color:var(--ink); min-width:137px; padding-right:8px}
+button:hover,select:hover {border-color:var(--teal); color:var(--teal)}
+button:focus-visible,select:focus-visible,[tabindex]:focus-visible {outline:3px solid #3396bf; outline-offset:2px}
+#export {display:flex; align-items:center; gap:8px; background:var(--dark); border-color:var(--dark); color:#fff}
+#export:hover {background:var(--teal)}
+.cards,.pair {display:grid; gap:16px}
+.cards {grid-template-columns:repeat(4,minmax(0,1fr))}
+.pair {grid-template-columns:minmax(0,1.62fr) minmax(0,1fr)}
+section,article {min-width:0; background:white; border:1px solid var(--line); border-radius:13px; padding:21px 24px}
+section,.pair {margin-top:16px}
+.pair section {margin:0}
+article {position:relative; padding:18px 20px}
+article strong {display:block; font-size:clamp(25px,2.2vw,32px); font-weight:640; letter-spacing:-1px; line-height:1.2; margin:8px 0 10px}
+article small {font-size:13px; font-weight:520}
+article p {margin:0}
+article:first-child {background:var(--dark); color:white; border-color:var(--dark)}
+article:first-child small,article:first-child p {color:#c8e2dc}
+article:first-child b {color:#9cf3cc}
+.spark {position:absolute; top:22px; right:20px; width:56px; height:21px}
+.pos {color:var(--teal)}
+.neg {color:var(--red)}
+b {font-weight:620}
+.controls {background:#eef3f1; border-radius:8px; padding:3px; gap:2px}
+.controls button {font-size:12px; color:var(--muted); background:transparent; border-color:transparent; height:28px; padding:0 12px}
+.controls button[aria-pressed=true] {background:white; color:var(--dark); border-color:#d5e0dc; box-shadow:0 1px 3px #17392c0e; border-radius:6px}
+#plot {position:relative; margin:10px 0 3px}
+#plot svg {width:100%; height:220px; display:block; overflow:visible}
+#plot text {font:11px Inter,system-ui,sans-serif; fill:var(--muted)}
+#plot .hit {fill:transparent; outline:none}
+#plot .hit:hover,#plot .hit:focus-visible {fill:#0079610d}
+#tip {position:absolute; z-index:1; top:0; pointer-events:none; background:var(--dark); color:white; padding:7px 10px; border-radius:6px; font-size:12px; white-space:nowrap}
+#summary {margin:6px 0 0; color:var(--ink); font-size:13px; line-height:1.6}
+.badge {font-size:12px; font-weight:600; border-radius:5px; background:#eff5f3; padding:4px 9px}
+.scroll {overflow:auto; scrollbar-width:thin; margin-top:13px}
+table {border-collapse:separate; border-spacing:0; font-size:13px; width:100%}
+th,td {text-align:right; padding:11px 12px; border-bottom:1px solid #e7edeb; white-space:nowrap}
+th {font-weight:560}
+thead th {background:#f5f8f7; color:var(--muted); font-size:12px; position:sticky; top:0; z-index:1}
+th:first-child {text-align:left}
+tbody tr:last-child>* {border-bottom:0}
+tbody tr:hover {background:#f6faf9}
+.compact th,.compact td {padding:9px 0}
+.compact th {font-weight:450; color:var(--muted)}
+.compact td {font-weight:550}
+#bridge table {margin-top:10px}
+#bridge tr:first-child>*,#bridge tr:last-child>* {color:var(--ink); font-weight:650}
+#bridge tr:first-child>*,#bridge tr:nth-last-child(2)>* {border-bottom:1px solid #cdd9d6}
+#bridge .bar {position:relative; width:35%; background:linear-gradient(90deg, transparent calc(50% - .5px), #d8e3df calc(50% - .5px), #d8e3df calc(50% + .5px), transparent calc(50% + .5px))}
+.bar i {position:absolute; top:calc(50% - 4px); height:8px; background:currentColor; border-radius:2px}
+#channelRows td:nth-child(2),#exits td:nth-child(3) {font-weight:620}
+#channelRows tbody th::before {content:""; display:inline-block; margin-right:9px; width:8px; height:8px; border-radius:50%; background:var(--dot)}
+.detail {margin:9px 0 0}
+.empty {padding:28px 10px; text-align:center; color:var(--muted); background:#f6f9f8; border-radius:7px; font-size:13px}
+#cohorts {max-height:408px}
+#cohorts table {border-spacing:3px}
+#cohorts th,#cohorts td {padding:8px 11px; border:none; border-radius:4px}
+#cohorts th:first-child {position:sticky; left:0; background:white}
+#cohorts thead th:first-child {z-index:2}
+#cohorts td.missing {color:#98aaa6; text-align:center; background:#f5f7f6}
+footer {padding:18px 0; line-height:1.7}
+@media(max-width:1130px) {
+  .spark {display:none}
+  main {padding:24px}
+  section,article {padding:17px}
+  .pair {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+}
+@media(max-width:900px) {
+  header {align-items:start}
+  .pair {grid-template-columns:minmax(0,1fr)}
+  .cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .spark {display:block}
+  .filters {gap:8px}
+}
+@media(max-width:570px) {
+  main {padding:18px 12px}
+  header {margin-bottom:14px}
+  .filters {width:100%; display:grid; grid-template-columns:1fr 1fr 40px}
+  select {min-width:0; width:100%; padding:0 5px; font-size:12px}
+  #export {padding:0; justify-content:center}
+  #export span,.spark {display:none}
+  .cards,.pair {gap:9px}
+  article {padding:14px 11px}
+  article small,article p {font-size:11px}
+  article strong {font-size:clamp(18px,5.45vw,25px); letter-spacing:-.7px}
+  section {padding:16px 14px}
+  section,.pair {margin-top:10px}
+  th,td {padding:9px}
+  h2 {font-size:17px}
+  .controls button {padding:0 9px}
+  #bridge .bar {width:26%}
+  .compact {font-size:12px}
+  .key {font-size:10px; letter-spacing:.9px; gap:6px}
+  #plot svg {height:195px}
+}
+@media print {
+  main {padding:0}
+  section,.pair,article {break-inside:avoid}
+  .scroll,#cohorts {overflow:visible; max-height:none}
+  #export,.controls {display:none}
+  body {print-color-adjust:exact}
+  th,td,#cohorts th,#cohorts td {padding:5px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="key">
+        <svg aria-hidden="true" width="22" height="18" viewBox="0 0 22 18" fill="currentColor">
+          <rect y="9" width="5" height="9" rx="1"/><rect x="8" y="4" width="5" height="14" rx="1"/><rect x="16" width="5" height="18" rx="1"/>
+        </svg>
+        Subscription analytics <span> / &nbsp; Simulated data</span>
+      </div>
+      <h1>Retention ledger</h1>
+    </div>
+    <div class="filters">
+      <label>Reporting month<select id="period"></select></label>
+      <label>Acquisition channel<select id="channel"></select></label>
+      <button id="export" aria-label="Export filtered monthly results as CSV" title="Export monthly results through this month, by channel">
+        <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/>
+        </svg><span>Export CSV</span>
+      </button>
+    </div>
+  </header>
+  <div class="cards" id="cards" aria-live="polite"></div>
+  <div class="pair">
+    <section>
+      <div class="row">
+        <h2 id="metric"></h2>
+        <div class="controls" id="metrics" role="group" aria-label="Trend measure">
+          <button value="closing" aria-pressed="true">MRR</button>
+          <button value="nrr" aria-pressed="false">NRR</button>
+          <button value="ending_logos" aria-pressed="false">Customers</button>
+        </div>
+      </div>
+      <div id="plot"></div>
+      <p id="summary"></p>
+    </section>
+    <section>
+      <div class="row"><h2>MRR bridge</h2><span class="badge" id="net"></span></div>
+      <div id="bridge"></div>
+    </section>
+  </div>
+  <section>
+    <div class="row"><h2>Channel contribution</h2><small id="range"></small></div>
+    <p>Existing customers were active at the start of each month. Their MRR change drives net revenue retention (NRR).</p>
+    <div class="scroll" id="channelRows"></div>
+    <p class="detail">Each channel’s impact uses company opening MRR. 100 basis points (bp) equal one percentage point. “Months down” counts declines from existing customers in the last six months.</p>
+  </section>
+  <div class="pair">
+    <section>
+      <h2>First cancellations</h2>
+      <p>Only signups observed through month six qualify. Each customer's first cancellation counts once, even if they return.</p>
+      <div class="scroll" id="exits"></div>
+      <p class="detail" id="exitNote"></p>
+    </section>
+    <section>
+      <div class="row"><h2>Payment recovery</h2><small id="billMonth"></small></div>
+      <div id="payments"></div>
+    </section>
+  </div>
+  <section>
+    <div class="row">
+      <h2>Retention by signup cohort</h2>
+      <div class="controls" id="cohortMode" role="group" aria-label="Cohort measure">
+        <button value="logos" aria-pressed="true">Customers</button>
+        <button value="revenue" aria-pressed="false">Revenue</button>
+      </div>
+    </div>
+    <p id="cohortNote"></p>
+    <div class="scroll" id="cohorts" tabindex="0" role="region" aria-label="Cohort retention matrix"></div>
+  </section>
+  <footer>Simulated B2B subscriptions · INR · MRR means monthly recurring revenue. Contract value and cash collected are measured separately. A dash indicates an unobserved period or an undefined rate.</footer>
+</main>
+<script>
+'use strict';
+const raw = __DATA__;
+const data = {};
+for (const [name, [keys, rows]] of Object.entries(raw)) {
+  data[name] = rows.map(row => Object.fromEntries(keys.map((key, i) => [key, row[i]])));
+}
+const $ = id => document.getElementById(id);
+const months = [...new Set(data.monthly_kpi.map(r => r.month))].sort();
+const channels = [...new Set(data.monthly_kpi.map(r => r.channel))].sort();
+const colors = {'Paid search':'#c76b43', Organic:'#4078aa', Partner:'#00806a'};
+const number = new Intl.NumberFormat('en-IN');
+const stamp = new Intl.DateTimeFormat('en-GB', {month:'short', year:'numeric', timeZone:'UTC'});
+const dateLabel = month => stamp.format(new Date(month));
+const sign = n => n > 0 ? '+' : n < 0 ? '−' : '';
+const money = n => '₹' + number.format(Math.abs(n) / 100);
+const delta = n => n == null ? '—' : sign(n) + money(n);
+const pct = (v, digits=2) => v == null ? '—' : (100 * v).toFixed(digits) + '%';
+const ratio = (a, b) => b ? a / b : null;
+const total = (rows, key) => rows.reduce((s, r) => s + r[key], 0);
+const tone = n => n > 0 ? 'pos' : n < 0 ? 'neg' : '';
+const selected = id => $(id).querySelector('[aria-pressed="true"]').value;
+const included = r => !$('channel').value || r.channel === $('channel').value;
+const tableHead = labels => '<thead><tr>' + labels.map(x => `<th scope="col">${x}</th>`).join('') + '</tr></thead>';
+const table = (labels, rows) => `<table>${tableHead(labels)}<tbody>${rows.join('')}</tbody></table>`;
+
+// Aggregate counts and money before computing any ratio.
+function monthTotals(month) {
+  const filter = r => r.month === month && included(r);
+  const kpi = data.monthly_kpi.filter(filter);
+  const changes = data.growth_drivers.filter(filter);
+  const keys = ['opening','closing','starting_logos','ending_logos','expansion','contraction','churn','new_mrr','winback'];
+  const record = Object.fromEntries(keys.map(key => [key, total(kpi, key)]));
+  const existing = total(changes, 'existing_delta');
+  return {
+    ...record, month, changes, existing, added:total(changes, 'added_mrr'),
+    nrr:ratio(record.opening + existing, record.opening),
+    grr:ratio(record.opening - record.churn - record.contraction, record.opening)
+  };
+}
+
+function spark(series, key, color) {
+  const values = series.slice(-12).map(r => r[key]).filter(n => n != null);
+  if (values.length < 2) return '';
+  const low = Math.min(...values), high = Math.max(...values);
+  const path = values.map((n, i) => [2 + i * 52 / (values.length - 1), 19 - (n-low)*17/(high-low || 1)]);
+  return `<svg class="spark" viewBox="0 0 56 21" aria-hidden="true">
+    <polyline fill="none" stroke="${color}" stroke-width="1.7" stroke-linejoin="round" points="${path.join(' ')}"/>
+  </svg>`;
+}
+
+function cards(series, r) {
+  const card = (label, value, text, key, color='#007961') =>
+    `<article><small>${label}</small>${spark(series,key,color)}<strong>${value}</strong><p>${text}</p></article>`;
+  const growth = ratio(r.closing - r.opening, r.opening);
+  const count = r.ending_logos - r.starting_logos;
+  $('cards').innerHTML =
+    card('Closing MRR', money(r.closing),
+      growth == null ? 'First billing month' : `<b>${sign(growth)}${pct(Math.abs(growth))}</b> vs prior month`,
+      'closing','#8be0be') +
+    card('Active customers', number.format(r.ending_logos),
+      `<b class="${tone(count)}">${sign(count)}${number.format(Math.abs(count))}</b> net customers`,'ending_logos') +
+    card('Net revenue retention', pct(r.nrr),
+      r.opening ? `<b class="${tone(r.existing)}">${delta(r.existing)}</b> from existing` : 'No opening MRR','nrr') +
+    card('Gross revenue retention', pct(r.grr),
+      r.opening ? `${money(r.churn+r.contraction)} lost before upgrades` : 'No opening MRR','grr');
+}
+
+function plot(series) {
+  const key = selected('metrics');
+  const isRate = key === 'nrr';
+  const points = series.filter(r => r[key] != null);
+  const container = $('plot');
+  $('metric').textContent = {closing:'Monthly recurring revenue', nrr:'Net revenue retention', ending_logos:'Active customers'}[key];
+  if (!points.length) {
+    container.innerHTML = '<div class="empty">NRR begins after the first billing month.</div>';
+    return;
+  }
+  const width = Math.round(container.getBoundingClientRect().width);
+  const height = window.innerWidth <= 570 ? 195 : 220;
+  const left = isRate ? 47 : 50, right = width - 10, bottom = height - 29, top = 18;
+  const values = points.map(r => r[key]);
+  const peak = Math.max(...values);
+  const unit = 10 ** Math.floor(Math.log10(peak || 1));
+  const step = [0.1,0.125,0.15,0.2,0.25,0.3,0.4,0.5,0.75,1,1.25,1.5,2,2.5]
+    .map(n => n*unit).find(n => n*4 >= peak);
+  const low = isRate ? Math.floor(Math.min(1,...values)*100-0.1)/100 : 0;
+  const high = isRate ? Math.ceil(Math.max(1,peak)*100+0.1)/100 : 4 * step;
+  const x = i => points.length === 1 ? (left+right)/2 : left + i*(right-left)/(points.length-1);
+  const y = v => bottom - (bottom-top)*(v-low)/(high-low);
+  const value = v => isRate ? pct(v) : key === 'closing' ? money(v) : number.format(v);
+  const tick = n => {
+    if (isRate) return pct(n, 1);
+    if (key !== 'closing') return number.format(n);
+    const [divisor, suffix] = high >= 1e7 ? [1e7,'L'] : [1e5,'k'];
+    return n ? '₹' + number.format(n/divisor) + suffix : '₹0';
+  };
+  const coords = values.map((v,i) => [x(i), y(v)]);
+  const last = coords.length - 1;
+  const count = Math.min(Math.max(2, Math.floor((right-left)/94) + 1), points.length);
+  const dates = Array.from({length:count}, (_,i) => Math.round(i*last/Math.max(1,count-1)));
+  const axis = Array.from({length:5}, (_,i) => low + (high-low)*i/4);
+  const half = (right-left) / (2*Math.max(last,1));
+  const caption = i => dateLabel(points[i].month) + ' · ' + value(values[i]);
+  container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="group" aria-label="${$('metric').textContent} by month">
+    <defs><linearGradient id="gradient" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#3abd92" stop-opacity=".26"/><stop offset="100%" stop-color="#3abd92" stop-opacity=".02"/>
+    </linearGradient></defs>
+    ${axis.map(n => `<line x1="${left}" y1="${y(n)}" x2="${right}" y2="${y(n)}" stroke="#e3ebe8"/>
+      <text x="${left-9}" y="${y(n)+4}" text-anchor="end">${tick(n)}</text>`).join('')}
+    ${dates.map(i => `<text x="${x(i)}" y="${height-6}" text-anchor="${last && i===0 ? 'start' : last && i===last ? 'end' : 'middle'}">${dateLabel(points[i].month)}</text>`).join('')}
+    ${isRate ? `<path d="M${left},${y(1)}H${right}" stroke="#ad6536" stroke-dasharray="5 4"/>`
+      : `<polygon points="${x(0)},${bottom} ${coords.join(' ')} ${x(last)},${bottom}" fill="url(#gradient)"/>`}
+    <polyline fill="none" stroke="#007961" stroke-width="2.7" stroke-linejoin="round" points="${coords.join(' ')}"/>
+    <circle cx="${x(last)}" cy="${y(values[last])}" r="4.8" fill="#007961" stroke="white" stroke-width="2"/>
+    <circle id="hover" r="4.5" fill="#007961" stroke="white" stroke-width="1.5" visibility="hidden"/>
+    ${coords.map(([cx],i) => `<rect class="hit" tabindex="${i===last?0:-1}" role="img" aria-label="${caption(i)}"
+      x="${Math.max(left-5, cx-half)}" y="0" width="${Math.min(right+5,cx+half)-Math.max(left-5,cx-half)}" height="${bottom}"/>`).join('')}
+    </svg><div id="tip" hidden></div>`;
+  const hits = [...container.querySelectorAll('.hit')];
+  const tip = $('tip'), dot = $('hover');
+  hits.forEach((hit,i) => {
+    hit.onpointerenter = hit.onfocus = () => {
+      dot.setAttribute('cx', x(i));
+      dot.setAttribute('cy', y(values[i]));
+      dot.setAttribute('visibility','visible');
+      tip.textContent = caption(i);
+      tip.hidden = false;
+      tip.style.left = Math.max(0, Math.min(width-tip.offsetWidth, x(i)-tip.offsetWidth/2)) + 'px';
+      tip.style.top = (y(values[i]) < 44 ? y(values[i])+12 : y(values[i])-42) + 'px';
+    };
+    hit.onpointerleave = hit.onblur = () => {
+      tip.hidden = true;
+      dot.setAttribute('visibility','hidden');
+    };
+    hit.onkeydown = e => {
+      if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+      e.preventDefault();
+      const next = hits[i + (e.key==='ArrowLeft' ? -1 : 1)];
+      if (next) next.focus();
+    };
+  });
+}
+
+function bridge(r) {
+  $('net').textContent = delta(r.closing - r.opening) + ' net';
+  const items = [
+    ['Opening MRR', r.opening], ['New', r.new_mrr], ['Win-backs',r.winback],
+    ['Expansion',r.expansion], ['Contraction',-r.contraction], ['Churn',-r.churn], ['Closing MRR',r.closing]
+  ];
+  const max = Math.max(1, ...items.slice(1,-1).map(item => Math.abs(item[1])));
+  $('bridge').innerHTML = `<table class="compact" aria-label="Signed MRR movements"><tbody>${items.map(([label,n],i) => {
+    const movement = i > 0 && i < items.length - 1;
+    const bar = `<i style="${n < 0 ? 'right' : 'left'}:50%;width:${48*Math.abs(n)/max}%"></i>`;
+    return `<tr><th scope="row">${label}</th><td class="${movement?'bar '+tone(n):''}">${movement?bar:''}</td>
+      <td class="${movement?tone(n):''}">${movement?delta(n):money(n)}</td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+function channelTable(r, visible) {
+  $('range').textContent = visible.length < 6 ? 'Six months of history required for totals'
+    : 'Six-month window · ' + dateLabel(visible.at(-6)) + ' – ' + dateLabel(r.month);
+  const columns = ['Channel','Existing MRR change','New + win-backs','Net change','NRR impact','6M existing','6M net','Months down'];
+  const rows = r.changes.sort((a,b) => a.existing_delta - b.existing_delta);
+  $('channelRows').innerHTML = table(columns, rows.map(row => {
+    const impact = row.nrr_impact_bps;
+    return `<tr><th scope="row" style="--dot:${colors[row.channel]}">${row.channel}</th>
+      <td class="${tone(row.existing_delta)}">${delta(row.existing_delta)}</td>
+      <td>${delta(row.added_mrr)}</td><td>${delta(row.net_change)}</td>
+      <td class="${tone(impact)}">${impact==null?'—':sign(impact)+Math.abs(impact).toFixed(2)+' bp'}</td>
+      <td class="${tone(row.existing_delta_6m)}">${delta(row.existing_delta_6m)}</td>
+      <td>${delta(row.net_change_6m)}</td>
+      <td>${row.declining_months_6m==null?'—':row.declining_months_6m+' / 6'}</td></tr>`;
+  }));
+}
+
+function firstExits(month) {
+  const rows = data.first_exits.filter(r => included(r) && r.month===month);
+  if (!rows.length) {
+    $('exits').innerHTML = '<div class="empty">No cohort has reached month six yet.</div>';
+    $('exitNote').textContent = '';
+    return;
+  }
+  const columns = ['Channel','Eligible','M1–3','M4–6','Back at M6','Active at M6'];
+  const ordered = rows.sort((a,b) => b.early_exits/b.eligible - a.early_exits/a.eligible);
+  $('exits').innerHTML = table(columns, ordered.map(r =>
+    `<tr><th scope="row">${r.channel}</th><td>${number.format(r.eligible)}</td>
+       <td>${pct(r.early_exits/r.eligible)}</td><td>${pct(r.later_exits/r.eligible)}</td>
+       <td>${number.format(r.back_at_m6)}</td><td>${pct(r.active_m6/r.eligible)}</td></tr>`));
+  const count = key => number.format(total(rows,key));
+  $('exitNote').textContent = `${count('early_exits')} of ${count('eligible')} customers first cancelled in months 1–3. At month six, ${count('uninterrupted')} had stayed throughout and ${count('back_at_m6')} were active again. Both exit rates use all eligible customers.`;
+}
+
+function payments(month) {
+  const bills = data.collections.filter(r => included(r) && r.month===month);
+  const value = key => total(bills,key);
+  $('billMonth').textContent = dateLabel(month);
+  const items = [
+    ['Invoices billed', number.format(value('invoices')) + ' · ' + money(value('billed'))],
+    ['Cash collected', money(value('collected'))],
+    ['Unpaid balance', money(value('unpaid'))],
+    ['First charges failed', number.format(value('failed')) + ' · ' + pct(ratio(value('failed'), value('invoices')))],
+    ['Recovered on retry', number.format(value('recovered')) + ' · ' + pct(ratio(value('recovered'), value('failed')))]
+  ];
+  $('payments').innerHTML = `<table class="compact" aria-label="Invoice and payment outcomes"><tbody>${items.map(([label,v]) =>
+    `<tr><th scope="row">${label}</th><td>${v}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function cohorts(month, visible) {
+  const isMoney = selected('cohortMode')==='revenue';
+  const key = isMoney ? 'retained_mrr' : 'active';
+  const ages = [0,1,2,3,6,9,12,18,24,30];
+  const rows = data.cohorts.filter(r => included(r) && r.month<=month);
+  $('cohortNote').textContent = (isMoney
+    ? 'MRR at each age divided by signup MRR. Upgrades can push retention above 100%.'
+    : 'Share of the original customers active at each age, including those who returned.') +
+    ' Darker cells indicate higher retention. Dashes mark ages the cohort has yet to reach.';
+  const columns = ['Signup',isMoney?'Start MRR':'Size',...ages.map(a => 'M'+a)];
+  const body = visible.slice().reverse().map(joined => {
+    const cohort = rows.filter(r => r.joined===joined);
+    const base = total(cohort.filter(r => r.age===0), isMoney?'retained_mrr':'cohort_size');
+    const cells = ages.map(age => {
+      const cell = cohort.filter(r => r.age===age);
+      if (!cell.length || !base) return '<td class="missing">—</td>';
+      const value = total(cell,key);
+      const share = value/base;
+      const level = Math.min(1, share/(isMoney ? 1.3 : 1));
+      const light = 97 - 71*level**2;
+      const title = isMoney ? money(value)+' of '+money(base) : value+' of '+base;
+      return `<td title="${title}" style="background:hsl(166 50% ${light}%);color:${light<43?'white':'#092c26'}">${pct(share,1)}</td>`;
+    });
+    return `<tr><th scope="row">${dateLabel(joined)}</th><td>${isMoney?money(base):number.format(base)}</td>${cells.join('')}</tr>`;
+  });
+  $('cohorts').innerHTML = table(columns, body);
+}
+
+function exportCsv() {
+  const cutoff = $('period').value;
+  const selectedRows = data.monthly_kpi.filter(r => included(r) && r.month<=cutoff);
+  const rows = selectedRows.map(row => {
+    const match = r => r.month===row.month && r.channel===row.channel;
+    return {...row, ...data.growth_drivers.find(match), ...data.collections.find(match), ...data.first_exits.find(match)};
+  });
+  const sources = ['monthly_kpi','growth_drivers','collections','first_exits'];
+  const fields = [...new Set(sources.flatMap(name => raw[name][0]))];
+  const quote = v => '"' + String(v ?? '').replaceAll('"','""') + '"';
+  const lines = [fields.join(','), ...rows.map(row => fields.map(key => quote(row[key])).join(','))];
+  const url = URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'], {type:'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.download = `retention-${$('channel').value.replaceAll(' ','-') || 'all'}-${cutoff.slice(0,7)}-paise.csv`;
+  link.href = url;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+let series;
+function draw() {
+  const month = $('period').value;
+  const visible = months.filter(m => m<=month);
+  series = visible.map(monthTotals);
+  const r = series.at(-1);
+  cards(series, r);
+  plot(series);
+  $('summary').innerHTML = `New and returning customers added <b>${money(r.added)}</b>. ` +
+    (r.opening ? `MRR from existing customers ${r.existing===0?'was unchanged':(r.existing>0?'rose':'fell')+' by <b>'+money(r.existing)+'</b>'}.` : 'This is the first billing month.');
+  bridge(r);
+  channelTable(r,visible);
+  firstExits(month);
+  payments(month);
+  cohorts(month,visible);
+}
+
+for (const month of months.slice().reverse()) $('period').add(new Option(dateLabel(month),month));
+$('channel').add(new Option('All channels',''));
+for (const channel of channels) $('channel').add(new Option(channel,channel));
+$('period').onchange = $('channel').onchange = draw;
+$('export').onclick = exportCsv;
+for (const group of document.querySelectorAll('.controls')) {
+  group.onclick = event => {
+    const target = event.target.closest('button');
+    if (!target) return;
+    for (const button of group.querySelectorAll('button')) button.setAttribute('aria-pressed',button===target);
+    draw();
+  };
+}
+window.addEventListener('resize', () => plot(series));
 draw();
-</script></html>
+</script>
+</body>
+</html>

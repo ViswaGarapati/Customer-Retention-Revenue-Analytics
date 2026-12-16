@@ -1,37 +1,79 @@
--- 1. Reconcile the latest month across channels. Weight ratios by the opening base.
-SELECT month, sum(opening)/100.0 AS opening_inr, sum(closing)/100.0 AS closing_inr,
- sum(new_mrr)/100 AS new_inr,sum(expansion)/100 AS expansion_inr,
- sum(winback)/100 AS winback_inr,sum(contraction)/100 AS contraction_inr,
- sum(churn)/100 AS churn_inr, sum(ending_logos) AS active_accounts,
- round(100.0*sum(opening-churn-contraction+expansion)/sum(opening),2) AS nrr_pct,
- round(100.0*sum(opening-churn-contraction)/sum(opening),2) AS grr_pct
-FROM bridge WHERE month=(SELECT max(month) FROM calendar) GROUP BY month;
+-- 1. Did the opening customer base grow?
+-- Sum money before dividing across channels.
+SELECT month,
+       SUM(opening) / 100.0 AS opening_inr,
+       SUM(closing) / 100.0 AS closing_inr,
+       SUM(new_mrr) / 100.0 AS new_inr,
+       SUM(expansion) / 100.0 AS expansion_inr,
+       SUM(winback) / 100.0 AS winback_inr,
+       SUM(contraction) / 100.0 AS contraction_inr,
+       SUM(churn) / 100.0 AS churn_inr,
+       SUM(ending_logos) AS active_accounts,
+       ROUND(100.0 * SUM(opening - churn - contraction + expansion)
+             / NULLIF(SUM(opening), 0), 2) AS nrr_pct,
+       ROUND(100.0 * SUM(opening - churn - contraction)
+             / NULLIF(SUM(opening), 0), 2) AS grr_pct
+FROM bridge
+WHERE month = (SELECT MAX(month) FROM calendar)
+GROUP BY month;
 
--- 2. Only compare cohorts that have reached their sixth renewal.
-SELECT channel,sum(cohort_size) AS eligible, sum(active) AS still_active,
- round(100.0*sum(active)/sum(cohort_size),2) AS m6_point_retention_pct
-FROM cohorts WHERE age=6 GROUP BY channel ORDER BY m6_point_retention_pct DESC;
+-- 2. Which channels retain customers at month six, including win-backs?
+SELECT channel, SUM(cohort_size) AS eligible, SUM(active) AS still_active,
+       ROUND(100.0 * SUM(active) / SUM(cohort_size), 2) AS m6_point_retention_pct
+FROM cohorts
+WHERE age = 6
+GROUP BY channel
+ORDER BY m6_point_retention_pct DESC;
 
--- 3. Product-limit survival through first churn. Age-specific risk sets exclude
--- earlier exits and customers without enough observable follow-up.
-WITH RECURSIVE survival(channel,age,probability) AS (
- SELECT DISTINCT channel,0,1.0 FROM account
- UNION ALL
- SELECT s.channel,r.age,s.probability*(1.0-1.0*r.first_churns/r.at_risk)
- FROM survival s JOIN first_churn_risk r ON r.channel=s.channel AND r.age=s.age+1
+-- 3. How long do customers stay without a break?
+-- Exclude previous exits and accounts with insufficient follow-up at each age.
+WITH RECURSIVE survival(channel, age, probability) AS (
+    SELECT DISTINCT channel, 0, 1.0 FROM account
+    UNION ALL
+    SELECT s.channel, r.age, s.probability * (1.0 - 1.0 * r.first_churns / r.at_risk)
+    FROM survival AS s
+    JOIN first_churn_risk AS r ON r.channel = s.channel AND r.age = s.age + 1
 )
-SELECT channel,age,round(100*probability,2) AS uninterrupted_survival_pct
-FROM survival WHERE age IN (3,6,12) ORDER BY channel,age;
+SELECT channel, age, ROUND(100 * probability, 2) AS uninterrupted_survival_pct
+FROM survival
+WHERE age IN (3, 6, 12)
+ORDER BY channel, age;
 
--- 4. Separate acquired revenue from cash actually recovered on retry.
-SELECT channel,sum(failed) AS initial_failures,sum(recovered) AS recoveries,
- round(100.0*sum(recovered)/sum(failed),2) AS recovery_pct,sum(unpaid)/100 AS unpaid_inr
-FROM collections GROUP BY channel ORDER BY unpaid_inr DESC;
+-- 4. Is unpaid cash driven by more failures or lower recovery?
+-- Aggregate retries separately so they never multiply invoice or failure counts.
+WITH billing AS (
+    SELECT channel, SUM(invoices) AS invoices, SUM(failed) AS failures,
+           SUM(recovered) AS recoveries, SUM(unpaid) AS unpaid
+    FROM collections
+    GROUP BY channel
+), retries AS (
+    SELECT a.channel, SUM(p.collected) AS retry_cash
+    FROM payment_attempt AS p
+    JOIN invoice AS i ON i.id = p.invoice_id
+    JOIN account AS a ON a.id = i.account_id
+    WHERE p.attempt = 2
+    GROUP BY a.channel
+)
+SELECT channel, invoices, failures AS initial_failures,
+       ROUND(100.0 * failures / invoices, 2) AS failure_pct, recoveries,
+       ROUND(100.0 * recoveries / NULLIF(failures, 0), 2) AS recovery_pct,
+       COALESCE(retry_cash, 0) / 100.0 AS recovered_inr,
+       unpaid / 100.0 AS unpaid_inr
+FROM billing LEFT JOIN retries USING (channel)
+ORDER BY unpaid_inr DESC;
 
--- 5. Endpoint NRR for customers active 12 months earlier (includes their win-backs).
--- A one-year endpoint ratio answers a different question from multiplying monthly NRR.
-WITH anchor AS (SELECT max(month) AS finish,date(max(month),'-12 months') AS start FROM calendar)
-SELECT b.channel,count(*) AS opening_customers,sum(b.closing)/100 AS opening_inr,
- sum(e.closing)/100 AS endpoint_inr, round(100.0*sum(e.closing)/sum(b.closing),2) AS endpoint_nrr_pct
-FROM anchor JOIN customer_month b ON b.month=anchor.start AND b.closing>0
-JOIN customer_month e ON e.id=b.id AND e.month=anchor.finish GROUP BY b.channel;
+-- 5. What happened to the accounts active a year ago?
+-- This fixed population includes returning customers with an intervening gap.
+WITH anchor AS (
+    SELECT MAX(month) AS finish, date(MAX(month), '-12 months') AS start
+    FROM calendar
+)
+SELECT b.channel, COUNT(*) AS opening_customers,
+       SUM(b.closing) / 100.0 AS opening_inr,
+       SUM(e.closing) / 100.0 AS endpoint_inr,
+       ROUND(100.0 * SUM(e.closing) / SUM(b.closing), 2) AS endpoint_nrr_pct
+FROM anchor
+JOIN customer_month AS b ON b.month = anchor.start AND b.closing > 0
+JOIN customer_month AS e ON e.id = b.id AND e.month = anchor.finish
+GROUP BY b.channel
+ORDER BY b.channel;

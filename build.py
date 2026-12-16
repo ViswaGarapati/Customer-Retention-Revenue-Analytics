@@ -5,12 +5,44 @@ import sqlite3
 import tempfile
 from pathlib import Path
 
+from investigate import ROOT, SQL, diagnostics
+from preview import growth_chart
 from simulate import populate
 from validate import fixture, validate
 
-ROOT = Path(__file__).resolve().parent
-SQL = ROOT / "sql"
 OUTPUT = ROOT / "output"
+
+
+def export_reports(db, stage):
+    queries = {
+        view: f"SELECT * FROM {view} ORDER BY 1, 2, 3"
+        for view in ("monthly_kpi", "collections", "cohorts", "first_churn_risk")
+    }
+    queries.update(diagnostics())
+    data = {}
+    for name, query in queries.items():
+        result = db.execute(query)
+        columns = [col[0] for col in result.description]
+        rows = result.fetchall()
+        with (stage / f"{name}.csv").open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(columns)
+            writer.writerows(rows)
+        # Keep one header per table in the offline file. Survival uses the full
+        # observation period and belongs only in its dedicated export.
+        if name != "first_churn_risk":
+            data[name] = [columns, rows]
+
+    (stage / "revenue_drivers.svg").write_text(
+        growth_chart(data["growth_drivers"]), encoding="utf-8"
+    )
+    template = (ROOT / "dashboard.template.html").read_text(encoding="utf-8")
+    if template.count("__DATA__") != 1:
+        raise ValueError("Expected exactly one dashboard data placeholder")
+    payload = json.dumps(data, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
+    (stage / "dashboard.html").write_text(
+        template.replace("__DATA__", payload), encoding="utf-8"
+    )
 
 
 def build():
@@ -20,28 +52,18 @@ def build():
         stage = Path(tmp)
         db = sqlite3.connect(stage / "retention.sqlite")
         try:
-            db.executescript((SQL / "01_sources.sql").read_text())
+            db.executescript((SQL / "01_sources.sql").read_text(encoding="utf-8"))
             populate(db)
             for filename in ("02_lifecycle.sql", "03_marts.sql"):
-                db.executescript((SQL / filename).read_text())
+                db.executescript((SQL / filename).read_text(encoding="utf-8"))
             checks = validate(db)
             db.commit()
-            db.row_factory = sqlite3.Row
-            data = {}
-            for view in ("monthly_kpi", "collections", "cohorts", "first_churn_risk"):
-                rows = [dict(row) for row in db.execute(f"SELECT * FROM {view} ORDER BY 1,2,3")]
-                data[view] = rows
-                with (stage / f"{view}.csv").open("w", newline="") as stream:
-                    writer = csv.DictWriter(stream, fieldnames=rows[0])
-                    writer.writeheader()
-                    writer.writerows(rows)
-            html = (ROOT / "dashboard.template.html").read_text()
-            (stage / "dashboard.html").write_text(html.replace("__DATA__", json.dumps(data,separators=(",",":"))))
+            export_reports(db, stage)
         finally:
             db.close()
         for artifact in stage.iterdir():
             artifact.replace(OUTPUT / artifact.name)
-    print(f"Built output/. Passed {checks} warehouse checks and the hand-calculated lifecycle fixture.")
+    print(f"Built output/. Passed {checks} warehouse checks and the lifecycle fixture.")
 
 
 if __name__ == "__main__":
