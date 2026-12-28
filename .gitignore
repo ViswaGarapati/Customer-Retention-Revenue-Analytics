@@ -2,3 +2,10 @@ __pycache__/
 *.py[cod]
 .venv/
 *.local.sqlite*
+
+# Local test and coverage reports
+.pytest_cache/
+.coverage
+htmlcov/
+playwright-report/
+test-results/
