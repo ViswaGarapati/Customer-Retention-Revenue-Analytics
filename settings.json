@@ -1,5 +1,9 @@
 {
-  "cac_inr": {"Organic": 2000, "Paid search": 4500, "Partner": 3000},
+  "cac_inr": {
+    "Organic": 2000,
+    "Paid search": 4500,
+    "Partner": 3000
+  },
   "margin": 0.70,
   "annual_discount": 0.12,
   "monthly_decay": 0.05,
