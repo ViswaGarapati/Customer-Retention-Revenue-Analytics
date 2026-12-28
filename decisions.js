@@ -71,9 +71,13 @@ function retentionView(month, visible) {
     return tr(r.channel,...vals);
   })):empty('The first eligible cohort reaches M6 in July 2024.');
   const adj=data.comparisons[1];
-  $('adjusted').textContent=fixed&&!$('channel').value?
-    `After adjusting for signup month and initial price, paid-search retention was ${(-100*adj.difference).toFixed(2)} percentage points below partner retention. The simulator assigns channel risks. This comparison cannot establish causality.`:
-    'Survival intervals and the adjusted channel comparison use the full October 2026 dataset and appear at that cutoff.';
+  if (!fixed) {
+    $('adjusted').textContent='Choose October 2026 for survival intervals and All channels for the adjusted comparison.';
+  } else if ($('channel').value) {
+    $('adjusted').textContent='Choose All channels to compare paid search with partners after adjusting for signup month and initial price.';
+  } else {
+    $('adjusted').textContent=`After adjusting for signup month and initial price, paid-search retention was ${(-100*adj.difference).toFixed(2)} percentage points below partner retention. The simulator assigns channel risks. This comparison cannot establish causality.`;
+  }
   $('design').hidden=!fixed || !['','Paid search'].includes($('channel').value);
   const design=data.experiment[Number($('uplift').value)];
   $('designText').innerHTML=`<strong>${design.months_to_m6.toFixed(1)} months</strong><span>A change from ${pct(design.baseline)} to ${pct(design.baseline+design.lift)} needs about <b>${number.format(design.per_arm)} accounts per group</b> at ${design.signups_per_month.toFixed(1)} new accounts per month, assuming full enrolment.</span>`;
