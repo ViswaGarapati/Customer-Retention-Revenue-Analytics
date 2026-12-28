@@ -1,3 +1,6 @@
+# Full analytics build on Python 3.12. The SQLite reports use the standard library.
 numpy==2.3.5
 scipy==1.17.0
 scikit-learn==1.8.0
+
+# Only browser_check.py needs Playwright and Chromium. See METHODS.md for setup.
