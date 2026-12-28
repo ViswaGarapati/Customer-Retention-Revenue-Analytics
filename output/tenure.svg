@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 312" role="img" aria-label="Paid search churn and share of lost MRR by account age">
+<rect width="960" height="312" rx="16" fill="#f1f6f4"/>
+<g font-family="system-ui,sans-serif" fill="#123e39">
+<text x="34" y="36" font-size="14" font-weight="600">PAID SEARCH    /    May 2026 – Oct 2026</text>
+<text x="34" y="76" font-size="25" font-weight="700">Who cancels most often? Who accounts for the largest loss?</text>
+<g font-size="16" font-weight="600"><text x="34" y="116">Account age</text><text x="232" y="116">Monthly churn</text><text x="590" y="116">Share of MRR cancelled</text></g>
+<text x="34" y="155" font-size="17">1–3 months</text>
+<rect x="232" y="141" width="210" height="15" rx="3" fill="#d8e6e3"/><rect x="232" y="141" width="191.18" height="15" rx="3" fill="#007961"/><text x="457" y="155" font-size="17" font-weight="600">9.10%</text>
+<rect x="590" y="141" width="210" height="15" rx="3" fill="#d8e6e3"/><rect x="590" y="141" width="58.24" height="15" rx="3" fill="#b4562c"/><text x="815" y="155" font-size="17" font-weight="600">27.73%</text>
+<text x="34" y="199" font-size="17">4–6 months</text>
+<rect x="232" y="185" width="210" height="15" rx="3" fill="#d8e6e3"/><rect x="232" y="185" width="106.10" height="15" rx="3" fill="#007961"/><text x="457" y="199" font-size="17" font-weight="600">5.05%</text>
+<rect x="590" y="185" width="210" height="15" rx="3" fill="#d8e6e3"/><rect x="590" y="185" width="27.13" height="15" rx="3" fill="#b4562c"/><text x="815" y="199" font-size="17" font-weight="600">12.92%</text>
+<text x="34" y="243" font-size="17">7+ months</text>
+<rect x="232" y="229" width="210" height="15" rx="3" fill="#d8e6e3"/><rect x="232" y="229" width="93.28" height="15" rx="3" fill="#007961"/><text x="457" y="243" font-size="17" font-weight="600">4.44%</text>
+<rect x="590" y="229" width="210" height="15" rx="3" fill="#d8e6e3"/><rect x="590" y="229" width="124.63" height="15" rx="3" fill="#b4562c"/><text x="815" y="243" font-size="17" font-weight="600">59.35%</text>
+<text x="34" y="286" fill="#4c6968" font-size="14">Simulated subscriptions   ·   Monthly rate scale 0–10%   ·   Share of lost MRR scale 0–100%   ·   Age since signup</text></g></svg>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Retention ledger · Subscription analytics</title>
+<title>Retention ledger · Revenue and profitability</title>
 <style>
 :root {
   --ink:#152f30; --muted:#536b6d; --line:#dfe6e4; --paper:#f3f6f5;
@@ -127,6 +127,55 @@ footer {padding:18px 0; line-height:1.7}
   body {print-color-adjust:exact}
   th,td,#cohorts th,#cohorts td {padding:5px}
 }
+[hidden] {display:none!important}
+nav {display:flex; gap:5px; align-items:end; margin:0 0 20px; border-bottom:1px solid #cadbd6}
+nav button {border:0; background:none; border-radius:0; border-bottom:3px solid transparent; font-weight:600; color:var(--muted)}
+nav button[aria-pressed=true] {border-color:var(--teal);color:var(--dark)}
+.ribbon {display:flex;align-items:center;gap:15px; background:#dfefe9;border-radius:10px;padding:15px 18px;margin:16px 0 0;line-height:1.55;color:#124d42}
+.ribbon strong {font-size:12px;text-transform:uppercase;letter-spacing:.6px;white-space:nowrap}
+.fig {display:inline-flex;align-items:center;gap:10px;justify-content:flex-end}
+.track {border-radius:3px;display:block;overflow:hidden;width:82px;background:#e6eeec;text-align:left}
+.track i {display:block;height:8px;background:var(--teal)}
+.track.loss i {background:#bf6138}
+.form {display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px;margin:14px 0 10px}
+input[type=number] {padding:9px 10px;border:1px solid #b6cbc5;font:inherit;font-size:14px;color:var(--ink);border-radius:6px;min-width:0;width:100%}
+input:invalid {border-color:var(--red)}
+#scenarioError {color:var(--red);font-weight:650}
+#costs label {align-content:start}
+.form label {align-content:space-between}
+.histogram {height:145px;display:flex;gap:5px;align-items:end;margin:20px 0 0}
+.column {height:100%;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}
+.column i {display:block;background:var(--teal);width:85%;border-radius:3px 3px 0 0}
+.column small {font-size:10px}
+#cashKey {margin:12px 0 0}
+#scope {padding:0 4px}
+#statistics table td,#statistics th {padding:10px}
+#outlook {margin-top:16px}
+#tenure table td {padding:12px 9px}
+#examples {max-height:435px}
+#compare {margin-top:15px}
+#scorecard {margin-top:16px}
+#simNote {color:#7a3b24}
+#budget {max-width:140px}
+.caption {font-size:13px;margin:7px 0 0}
+.barlist {margin-top:12px;display:grid;gap:10px}
+.barlist div {display:grid;grid-template-columns:78px minmax(70px,1fr) 65px;align-items:center;gap:10px;font-size:12px}
+.barlist b {text-align:right}
+.barlist .track {width:100%}
+#costs h2,#outlook h2 {font-size:17px}
+button:disabled,select:disabled {opacity:.75;cursor:default}
+main>footer {display:flex;gap:12px;justify-content:space-between}
+a {color:var(--teal)}
+@media(max-width:660px){
+  nav {justify-content:space-between;gap:0;margin-bottom:14px}
+  nav button {padding:0 6px;font-size:12px}
+  .ribbon,main>footer {display:block}
+  .ribbon strong,main>footer a {display:block;margin-bottom:4px}
+  .track {width:52px}
+  #budget {max-width:100%}
+  .form {grid-template-columns:1fr 1fr}
+}
+@media(max-width:360px){nav button {padding:0 3px;font-size:11px}}
 </style>
 </head>
 <body>
@@ -144,13 +193,20 @@ footer {padding:18px 0; line-height:1.7}
     <div class="filters">
       <label>Reporting month<select id="period"></select></label>
       <label>Acquisition channel<select id="channel"></select></label>
-      <button id="export" aria-label="Export filtered monthly results as CSV" title="Export monthly results through this month, by channel">
+      <button id="export" aria-label="Export current view as CSV" title="Export current view as CSV">
         <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M10 2v10m-4-4 4 4 4-4M3 13v4h14v-4"/>
         </svg><span>Export CSV</span>
       </button>
     </div>
   </header>
+  <nav aria-label="Dashboard views" id="viewNav">
+    <button value="overview" aria-pressed="true">Overview</button>
+    <button value="retention" aria-pressed="false">Retention</button>
+    <button value="economics" aria-pressed="false">Profitability</button>
+    <button value="risk" aria-pressed="false">Churn risk</button>
+  </nav>
+  <div id="overview" class="screen">
   <div class="cards" id="cards" aria-live="polite"></div>
   <div class="pair">
     <section>
@@ -176,6 +232,14 @@ footer {padding:18px 0; line-height:1.7}
     <div class="scroll" id="channelRows"></div>
     <p class="detail">Each channel’s impact uses company opening MRR. 100 basis points (bp) equal one percentage point. “Months down” counts declines from existing customers in the last six months.</p>
   </section>
+  </div>
+  <div class="screen" id="retention" hidden>
+    <section>
+      <div class="row"><h2>When customers cancel</h2><small id="window"></small></div>
+      <p class="caption">Each month an account starts active counts as one exposure. Tenure starts at signup. Returning accounts keep their original age.</p>
+      <div class="scroll" id="tenure"></div>
+      <div class="ribbon" id="tenureStory"></div>
+    </section>
   <div class="pair">
     <section>
       <h2>First cancellations</h2>
@@ -199,10 +263,60 @@ footer {padding:18px 0; line-height:1.7}
     <p id="cohortNote"></p>
     <div class="scroll" id="cohorts" tabindex="0" role="region" aria-label="Cohort retention matrix"></div>
   </section>
-  <footer>Simulated B2B subscriptions · INR · MRR means monthly recurring revenue. Contract value and cash collected are measured separately. A dash indicates an unobserved period or an undefined rate.</footer>
+  <section>
+    <h2>How certain is six-month retention?</h2>
+    <p>95% Wilson intervals for the share active at M6, including returns. The survival estimate treats first cancellation as permanent and uses partial follow-up.</p>
+    <div id="statistics" class="scroll"></div>
+    <p id="adjusted" class="caption"></p>
+  </section>
+  <section id="design">
+    <div class="row"><h2>Can we test assisted onboarding?</h2><label>Target increase<select id="uplift"></select></label></div>
+    <p>Paid search only · Equal allocation · 80% power · Two-sided 5% significance level · Six months of follow-up after recruitment</p>
+    <div id="designText" class="ribbon"></div>
+    <p>Confirm eligibility, onboarding cost and signup flow with a small pilot. A pilot alone cannot establish a retention lift.</p>
+  </section>
+  </div>
+  <div class="screen" id="economics" hidden>
+    <section id="costs">
+      <div class="row"><h2>What can we afford to spend on acquisition?</h2><button id="reset" type="button">Reset assumptions</button></div>
+      <p class="caption">Edit the illustrative customer acquisition costs (CAC) and margins. The ledger supplies only the cash receipts. All inputs are hypothetical.</p>
+      <form id="terms" class="form" onsubmit="return false"></form>
+      <div id="scenarioError" role="status"></div>
+    </section>
+    <div id="outlook"></div>
+  </div>
+  <div class="screen" id="risk" hidden>
+    <section>
+      <div class="row"><h2>Next-month cancellation risk</h2>
+        <label>Data source<select id="population"><option value="Original">Original ledger</option><option value="Behaviour">Behaviour simulation</option></select></label></div>
+      <p id="simNote" class="caption"></p>
+      <div class="cards" id="scorecard"></div>
+      <p class="caption" id="riskNote"></p>
+    </section>
+    <div class="pair">
+      <section>
+        <h2>Model performance</h2>
+        <p>All channels · Validation selects the model by average precision. Test results cover June–October 2026 renewals.</p>
+        <div class="scroll" id="models"></div>
+        <div class="ribbon" id="testStory"></div>
+      </section>
+      <section>
+        <h2>Forecast vs observed</h2>
+        <p>All channels · Ten equal-sized groups from the test set, sorted by forecast risk. Green shows the prediction and orange shows cancellations.</p>
+        <div id="calibration" class="barlist"></div>
+      </section>
+    </div>
+    <section>
+      <h2>Review queue</h2>
+      <p>Top 20 active accounts by forecast probability. A blank activity measure means the original simulation has no activity records.</p>
+      <div class="scroll" id="examples"></div>
+    </section>
+  </div>
+  <footer><a href="https://github.com/ViswaGarapati/Customer-Retention-Revenue-Analytics" target="_blank" rel="noopener">Source code and methods ↗</a><span>Simulated B2B subscriptions · INR · MRR means monthly recurring revenue. Contract value and cash collected are measured separately. A dash indicates an unobserved period or an undefined rate.</span></footer>
 </main>
 <script>
 'use strict';
+const assumptions = __SETTINGS__;
 const raw = __DATA__;
 const data = {};
 for (const [name, [keys, rows]] of Object.entries(raw)) {
@@ -445,38 +559,51 @@ function exportCsv() {
   });
   const sources = ['monthly_kpi','growth_drivers','collections','first_exits'];
   const fields = [...new Set(sources.flatMap(name => raw[name][0]))];
+  saveCsv(rows, fields, 'monthly-paise');
+}
+function saveCsv(rows, fields, suffix) {
+  const cutoff = $('period').value;
   const quote = v => '"' + String(v ?? '').replaceAll('"','""') + '"';
   const lines = [fields.join(','), ...rows.map(row => fields.map(key => quote(row[key])).join(','))];
   const url = URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'], {type:'text/csv;charset=utf-8'}));
   const link = document.createElement('a');
-  link.download = `retention-${$('channel').value.replaceAll(' ','-') || 'all'}-${cutoff.slice(0,7)}-paise.csv`;
+  link.download = `retention-${$('channel').value.replaceAll(' ','-') || 'all'}-${cutoff.slice(0,7)}-${suffix}.csv`;
   link.href = url;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+__DASHBOARD_JS__
 let series;
 function draw() {
   const month = $('period').value;
   const visible = months.filter(m => m<=month);
   series = visible.map(monthTotals);
   const r = series.at(-1);
+  const view = selected('viewNav');
+  if (view==='economics') return economics(month);
+  if (view==='risk') return riskView();
+  if (view==='retention') {
+    firstExits(month);
+    payments(month);
+    cohorts(month, visible);
+    return retentionView(month, visible);
+  }
+  setRows(visible,"monthly ledger in paise");
   cards(series, r);
   plot(series);
   $('summary').innerHTML = `New and returning customers added <b>${money(r.added)}</b>. ` +
     (r.opening ? `MRR from existing customers ${r.existing===0?'was unchanged':(r.existing>0?'rose':'fell')+' by <b>'+money(r.existing)+'</b>'}.` : 'This is the first billing month.');
   bridge(r);
   channelTable(r,visible);
-  firstExits(month);
-  payments(month);
-  cohorts(month,visible);
+
 }
 
 for (const month of months.slice().reverse()) $('period').add(new Option(dateLabel(month),month));
 $('channel').add(new Option('All channels',''));
 for (const channel of channels) $('channel').add(new Option(channel,channel));
 $('period').onchange = $('channel').onchange = draw;
-$('export').onclick = exportCsv;
+$('export').onclick = downloadView;
 for (const group of document.querySelectorAll('.controls')) {
   group.onclick = event => {
     const target = event.target.closest('button');
@@ -485,7 +612,7 @@ for (const group of document.querySelectorAll('.controls')) {
     draw();
   };
 }
-window.addEventListener('resize', () => plot(series));
+window.addEventListener('resize', () => { if (!$('overview').hidden) plot(series); });
 draw();
 </script>
 </body>

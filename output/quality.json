@@ -1,0 +1,14 @@
+{
+  "cutoff": "2026-10-01",
+  "warehouse_checks_passed": 12,
+  "fixture": "passed",
+  "tenure_and_cash_groups_reconciled": 102,
+  "original_watchlist": "reconciled",
+  "rows": {
+    "account": 4200,
+    "contract_event": 8128,
+    "customer_month": 67351,
+    "invoice": 50811,
+    "payment_attempt": 53592
+  }
+}

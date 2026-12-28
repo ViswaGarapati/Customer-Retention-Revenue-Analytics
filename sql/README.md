@@ -19,3 +19,29 @@ To run the reports, open [retention.sqlite](../output/retention.sqlite) in DB Br
 - **The first-exit report** restricts every comparison to accounts with six months of follow-up. Its uninterrupted share can differ from the survival estimate because the eligible populations differ. For each channel and cutoff, `early_exits + later_exits + uninterrupted = eligible` and `uninterrupted + back_at_m6 = active_m6`.
 
 Run `python3 investigate.py` from the project root for a summary. Queries 05 and 06 return all reporting cutoffs in SQL. The command prints their latest cutoff and converts rupee amounts from paise.
+
+## Decision analysis
+
+Use the included SQLite database as the source for the following statements.
+
+| File | How to use it |
+|---|---|
+| [08_tenure.sql](08_tenure.sql) | Pool by months since signup. Sum cancellations and divide by summed opening customer-months. Divide each band's cancelled MRR by the total across all bands. |
+| [09_cohort_cash.sql](09_cohort_cash.sql) | Inspect cash and bill totals at each age. Use only signup groups observed through the final age in your comparison. |
+| [10_customers.sql](10_customers.sql) | Inspect first-year cash and after-CAC contribution for each fully observed signup, under the default assumptions. |
+| [11_risk_features.sql](11_risk_features.sql) | Examine month-end features and the next-month target. October forecasts have a NULL target. |
+| [12_plans.sql](12_plans.sql) | Contrast index searches with a scan. Run each EXPLAIN separately. |
+| [13_append_month.sql](13_append_month.sql) | Run via [incremental.py](../incremental.py). It requires an attached source and a bound month. |
+
+To reproduce the headline tenure comparison, wrap query 08 without its terminating semicolon in a CTE named `bands` and run the following outer query.
+
+```sql
+SELECT tenure, SUM(exposures) AS opening_customer_months,
+       SUM(cancellations) AS cancellations,
+       ROUND(100.0 * SUM(cancellations) / NULLIF(SUM(exposures),0), 2) AS churn_pct,
+       SUM(lost_mrr) / 100.0 AS loss_inr,
+       ROUND(100.0 * SUM(lost_mrr) / NULLIF(SUM(SUM(lost_mrr)) OVER (),0), 2) AS share_pct
+FROM bands
+WHERE channel = 'Paid search' AND month BETWEEN '2026-05-01' AND '2026-10-01'
+GROUP BY tenure ORDER BY tenure;
+```

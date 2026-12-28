@@ -15,6 +15,25 @@ The [SQLite database](retention.sqlite) contains the source tables, customer his
 | [cohorts](cohorts.csv) | Signup month, channel and observed age | Cohort size, active customers and retained MRR |
 | [first_churn_risk](first_churn_risk.csv) | Channel and age | Customers still at risk of a first cancellation and first exits, through the final cutoff |
 
-Currency in the database and CSV files is **integer paise**. Divide by 100 for rupees, including the legacy `mrr_cents` field. Rates in `monthly_kpi` are decimal fractions. The `nrr_impact_bps` column uses basis points. Months use the first calendar day as their label. Blank ratios have zero denominators. Six-month totals are blank until six consecutive months are available.
+Currency in the database and the six original CSV files above is **integer paise**. Divide by 100 for rupees, including the legacy `mrr_cents` field. Rates in `monthly_kpi` are decimal fractions. The `nrr_impact_bps` column uses basis points. Months use the first calendar day as their label. Blank ratios have zero denominators. Six-month totals are blank until six consecutive months are available.
 
-**Export CSV** in the dashboard combines monthly KPIs, growth, billing and first-exit counts for the chosen channel or all channels through the selected month. Use one cutoff for a snapshot. Summing cumulative first-exit counts or overlapping six-month totals across cutoffs will count the same customers or movements more than once.
+Overview’s **Export CSV** combines monthly KPIs, growth, billing and first-exit counts for the chosen channel or all channels through the selected month. Use one cutoff for a snapshot. Summing cumulative first-exit counts or overlapping six-month totals across cutoffs will count the same customers or movements more than once.
+
+## Decision exports
+
+| File | Grain and units |
+|---|---|
+| [tenure.csv](tenure.csv) | Month, channel and age band. Exposures count opening accounts. MRR amounts in paise. Losses are positive magnitudes and existing change is signed. |
+| [cohort_cash.csv](cohort_cash.csv) | Signup month, channel and age. Repeated original cohort size, monthly bills and collected cash in paise. |
+| [scenarios.csv](scenarios.csv) | Channel and parameter combination. `base=1` selects the defaults. Money in rupees per signup, rates as fractions, payback in billing cycles. |
+| [m6_intervals.csv](m6_intervals.csv) | Reporting cutoff and channel. Cumulative eligible signups, M6 activity and 95% Wilson limits. |
+| [survival.csv](survival.csv) | Channel and age. Full-cutoff risk sets, first exits and Kaplan–Meier estimates with pointwise 95% intervals. |
+| [comparisons.csv](comparisons.csv) | One statistical comparison. Signed differences are fractions. The first two statistics are z scores, followed by two chi-square statistics. |
+| [experiment.csv](experiment.csv) | One prospective lift. Sample sizes per arm, monthly signup rate and approximate time to M6 in months. |
+| [model_scores.csv](model_scores.csv) | Population, model and split. `precision_10` and `recall_10` refer to the top 10% of accounts each month. |
+| [calibration.csv](calibration.csv) | Risk decile within a population's test set, ordered from lowest to highest probability. |
+| [watchlist.csv](watchlist.csv) | One active account per population in October. Probability for November, monthly price and expected cancellation loss in INR. Activity fields are blank for the original population. Always include population in the key. |
+| [risk_summary.csv](risk_summary.csv) | Population and channel or All. Expected exits sum probabilities. Exposure sums probability times price, in INR. Reviewed counts round up to 10% per selected group. |
+| [quality.json](quality.json) | Successful build checks and source row counts. |
+
+Only Overview exports the joined monthly results described above. Retention exports the selected tenure breakdown. Profitability exports the scenario on screen, with current assumptions. Churn risk exports the selected top 20 accounts. The two charts [revenue_drivers.svg](revenue_drivers.svg) and [tenure.svg](tenure.svg) are rebuilt from the same SQL outputs.

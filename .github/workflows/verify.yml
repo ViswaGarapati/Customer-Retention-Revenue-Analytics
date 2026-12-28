@@ -1,0 +1,67 @@
+name: Verify retention analytics
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      publish: ${{ steps.pages.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install analysis and browser dependencies
+        run: python -m pip install -r requirements.txt playwright
+      - name: Check published results
+        run: python -m unittest -v
+      - name: Recreate and verify the ledger
+        run: |
+          python build.py
+          python investigate.py
+          python -m unittest -v
+      - name: Exercise desktop, mobile and downloaded CSV
+        run: |
+          export CHROME_BIN="$(command -v google-chrome)"
+          python browser_check.py
+      - name: Check Pages configuration
+        id: pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.has_pages')" = true ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Stage the single public dashboard
+        if: steps.pages.outputs.ready == 'true'
+        run: |
+          mkdir public
+          cp output/dashboard.html public/index.html
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.ready == 'true'
+        with:
+          path: public
+  publish:
+    needs: verify
+    if: needs.verify.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish verified dashboard
+        id: deploy
+        uses: actions/deploy-pages@v4

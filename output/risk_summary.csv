@@ -1,0 +1,9 @@
+population,channel,active,reviewed,closing_inr,expected_losses,expected_loss_inr,top_loss_inr
+Behaviour,All,2981,299,4427190,94.81,144118.36,70807.64
+Behaviour,Organic,1330,133,1940200,41.18,56916.95,25422.51
+Behaviour,Paid search,781,79,1209690,37.8,63246.36,31401.76
+Behaviour,Partner,870,87,1277300,15.83,23955.05,11884.91
+Original,All,2908,291,4198420,95.58,141922.0,37420.02
+Original,Organic,1322,133,1886280,43.91,64348.2,8508.83
+Original,Paid search,713,72,1037870,34.82,52290.64,7683.16
+Original,Partner,873,88,1274270,16.84,25283.16,2877.52

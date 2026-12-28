@@ -1,2 +1,4 @@
 sql/*.sql linguist-detectable=true linguist-language=SQL
 output/dashboard.html linguist-generated=true
+output/*.csv linguist-generated=true
+output/*.svg linguist-generated=true

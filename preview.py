@@ -55,3 +55,35 @@ def growth_chart(drivers):
             svg.append(f'<text x="{label_x:.1f}" y="{top+16}" text-anchor="{anchor}">{rupees(amount)}</text>')
     svg.append(f'<text x="32" y="{height-14}" font-size="14" fill="#41625d">¹ Months in which opening customers ended the month with less MRR.</text>')
     return "\n".join([*svg, "</g></svg>\n"])
+
+def tenure_chart(dataset):
+    """Compare event rates and the share of gross cancellation losses."""
+    fields, rows = dataset
+    data = [dict(zip(fields,r)) for r in rows]
+    months = sorted({r["month"] for r in data})[-6:]
+    paid = [r for r in data if r["month"] in months and r["channel"]=="Paid search"]
+    total = sum(r["lost_mrr"] for r in paid)
+    period = " – ".join(date.fromisoformat(m).strftime("%b %Y") for m in (months[0],months[-1]))
+    svg = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 312" role="img" '
+           'aria-label="Paid search churn and share of lost MRR by account age">',
+           '<rect width="960" height="312" rx="16" fill="#f1f6f4"/>',
+           '<g font-family="system-ui,sans-serif" fill="#123e39">',
+           f'<text x="34" y="36" font-size="14" font-weight="600">PAID SEARCH    /    {period}</text>',
+           '<text x="34" y="76" font-size="25" font-weight="700">Who cancels most often? Who accounts for the largest loss?</text>',
+           '<g font-size="16" font-weight="600"><text x="34" y="116">Account age</text>'
+           '<text x="232" y="116">Monthly churn</text><text x="590" y="116">Share of MRR cancelled</text></g>']
+    for i,group in enumerate(("1-3","4-6","7+")):
+        subset = [r for r in paid if r["tenure"]==group]
+        n = sum(r["exposures"] for r in subset)
+        rate = sum(r["cancellations"] for r in subset) / n if n else None
+        share = sum(r["lost_mrr"] for r in subset) / total if total else None
+        y = 155+i*44
+        svg.append(f'<text x="34" y="{y}" font-size="17">{group.replace("-","–")} months</text>')
+        for x,value,color,scale in ((232,rate,"#007961",.10),(590,share,"#b4562c",1)):
+            width = 210 * min(1,(value or 0)/scale)
+            text = f"{value:.2%}" if value is not None else "—"
+            svg.append(f'<rect x="{x}" y="{y-14}" width="210" height="15" rx="3" fill="#d8e6e3"/>'
+                       f'<rect x="{x}" y="{y-14}" width="{width:.2f}" height="15" rx="3" fill="{color}"/>'
+                       f'<text x="{x+225}" y="{y}" font-size="17" font-weight="600">{text}</text>')
+    svg.append('<text x="34" y="286" fill="#4c6968" font-size="14">Simulated subscriptions   ·   Monthly rate scale 0–10%   ·   Share of lost MRR scale 0–100%   ·   Age since signup</text></g></svg>')
+    return "\n".join(svg)+"\n"
