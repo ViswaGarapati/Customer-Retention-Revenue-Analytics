@@ -18,7 +18,12 @@ def profile(rows, channel, cutoff, length=12):
 
 
 def price(cash, cac, margin, annual_discount, monthly_decay, forecast_months=60):
-    """End of first billing cycle is t=0. Project receipts after the first year."""
+    """Value per-signup cash in INR, with the first billing cycle at time zero.
+
+    Cycle 13 applies one month of decay to mean receipts from cycles 10–12.
+    Payback uses only undiscounted receipts from the observed year. CLV also
+    includes the discounted projection through the selected horizon.
+    """
     if len(cash) != 12 or not 0 <= margin <= 1 or not 0 <= monthly_decay <= 1:
         raise ValueError("Expected twelve payments and rates between zero and one")
     if cac < 0 or annual_discount < 0 or forecast_months < 12:
