@@ -73,6 +73,8 @@ Paid search had the highest initial failure rate (8.55% versus 4.38% for organic
 
 The seven-cycle and twelve-cycle comparisons each use their own fully observed signup groups, including cancelled accounts. At an illustrative 70% contribution margin, organic ranks first on 12-cycle contribution after acquisition despite lower retention than partner. Real costs could reverse that ranking. The [scenario grid](output/scenarios.csv) varies costs, margins and projected cash decline.
 
+**What would change the ranking?** Partner signups generated about ₹941 more first-year cash each. At a 70% margin, that supports ₹659 more in acquisition cost. With organic CAC at ₹2,000, the channels tie at a partner CAC of about **₹2,659**. At the assumed ₹3,000, organic leads by ₹341 per signup.
+
 ## Can risk scores help?
 
 In the held-out June–October renewals, the top 10% by predicted risk captured 19.35% of 429 cancellations in the original ledger. Only 6.31% of flagged accounts cancelled. Measure the cost of false alarms before funding any retention programme. The separate behaviour simulation is a sensitivity exercise with deliberately informative usage and support signals. [Model results](output/model_scores.csv) include the validation comparisons and frozen test results.
