@@ -8,7 +8,11 @@ SQL = ROOT / "sql"
 
 
 def statements(script):
-    """Keep SQL comments and multiline statements intact."""
+    """Read one complete statement at a time, preserving its heading comment.
+
+    End each statement on its own line. SQLite checks completeness so a
+    semicolon inside quoted text does not split a report into two queries.
+    """
     pending = ""
     for line in script.splitlines(keepends=True):
         pending += line
