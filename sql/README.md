@@ -12,6 +12,20 @@ To run the reports, open [retention.sqlite](../output/retention.sqlite) in DB Br
 | [06_first_exits.sql](06_first_exits.sql) | Separate first exits in months 1–3 and 4–6 from uninterrupted activity and returns. |
 | [07_quality_checks.sql](07_quality_checks.sql) | Return offending keys for each failed check. A clean database returns no rows. |
 
+## Follow one subscription
+
+Run this query on the included database to see all seven types of monthly movement for account 900.
+
+```sql
+SELECT month, opening / 100.0 AS opening_inr,
+       closing / 100.0 AS closing_inr, movement
+FROM customer_month
+WHERE id = 900
+ORDER BY month;
+```
+
+The account cancels in December 2025. Four inactive months preserve its history. When the customer returns at ₹490 in May 2026, the ledger records a reactivation. The July upgrade adds ₹1,000 to existing monthly revenue.
+
 ## Three ways to measure retention
 
 - **Point retention** counts who is active at a particular age, including customers who returned. Pool only cohorts observed at that age and divide total active customers by total eligible customers.
