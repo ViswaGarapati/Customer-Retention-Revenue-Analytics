@@ -1,6 +1,6 @@
 # Explore the results
 
-Download [dashboard.html](dashboard.html) with GitHub’s **Download raw file** button and open it in a browser. All data is embedded. The [six-month chart](revenue_drivers.svg) in the project README is generated from the same SQL results.
+[Open the live dashboard](https://viswagarapati.github.io/Customer-Retention-Revenue-Analytics/) or download [dashboard.html](dashboard.html) with GitHub’s **Download raw file** button and open it in a browser. All data is embedded. The [six-month chart](revenue_drivers.svg) in the project README is generated from the same SQL results.
 
 The [SQLite database](retention.sqlite) contains the source tables, customer history and reporting views. [Queries 04–07](../sql/) run directly against this file. The growth and first-exit reports are standalone queries, so they do not require installing additional views.
 
@@ -18,6 +18,8 @@ The [SQLite database](retention.sqlite) contains the source tables, customer his
 Currency in the database and the six original CSV files above is **integer paise**. Divide by 100 for rupees, including the legacy `mrr_cents` field. Rates in `monthly_kpi` are decimal fractions. The `nrr_impact_bps` column uses basis points. Months use the first calendar day as their label. Blank ratios have zero denominators. Six-month totals are blank until six consecutive months are available.
 
 Overview’s **Export CSV** combines monthly KPIs, growth, billing and first-exit counts for the chosen channel or all channels through the selected month. Use one cutoff for a snapshot. Summing cumulative first-exit counts or overlapping six-month totals across cutoffs will count the same customers or movements more than once.
+
+To reproduce the default Profitability view from [scenarios.csv](scenarios.csv), filter to `base = 1`. This leaves one row per channel. Compare `contribution_12_inr` for the observed first year and `npv_inr` for the discounted projection. Both already deduct acquisition cost.
 
 ## Decision exports
 
