@@ -27,6 +27,10 @@ Monthly NRR divides opening MRR plus upgrades less downgrades and cancellations 
 - For the adjusted comparison, regress activity at M6 on channel, starting-price indicators and signup-month indicators. The linear probability model uses one row per eligible account, partner as the reference, HC1 sandwich standard errors and normal intervals. The paid-search coefficient is a probability difference. These are exploratory comparisons with no multiplicity adjustment. They describe the seeded simulation.
 - Experiment sizing uses an equal-allocation normal approximation for two independent proportions, 80% power and two-sided 5% alpha. The baseline is 688/970. Recruitment assumes every paid-search signup during the last six months would be eligible at the same future rate, with no attrition. The duration includes six months after the last enrolment. Costs, minimum worthwhile effect and operational capacity should inform the design.
 
+### Why three paid-search rates differ at month six
+
+Of the 970 signups with six months of follow-up, 669 stayed active throughout (68.97%). Another 19 cancelled and returned by M6, bringing point retention to 688 / 970 (70.93%). The [survival estimate](output/survival.csv) is 68.39%. It also uses earlier months from newer cohorts while those customers are still at risk, so its denominator changes with age.
+
 ## From receipts to unit economics
 
 The cohort cash query aggregates settled payments by original signup month, channel and age. For a 12-cycle comparison, require observation from M0 to M11 and retain zero months. Sum cash by age and divide each age by the **same original signup count**. M0–M6 uses seven cycles and its own eligible population.
