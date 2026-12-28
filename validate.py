@@ -44,6 +44,9 @@ def fixture(sql_dir):
                 ("inactive",), ("reactivation",),
             ],
             "SELECT nrr,grr FROM monthly_kpi WHERE month='2024-02-01'": [(1.5, 1)],
+            "SELECT opening,new_mrr,winback,closing FROM bridge WHERE month='2024-06-01'": [
+                (0, 0, 90, 90)
+            ],
             "SELECT billed,collected,recovered FROM collections WHERE failed=1": [(150, 150, 1)],
             "SELECT max(age),sum(first_churns) FROM first_churn_risk": [(3, 1)],
         }
