@@ -201,10 +201,10 @@ a {color:var(--teal)}
     </div>
   </header>
   <nav aria-label="Dashboard views" id="viewNav">
-    <button value="overview" aria-pressed="true">Overview</button>
-    <button value="retention" aria-pressed="false">Retention</button>
-    <button value="economics" aria-pressed="false">Profitability</button>
-    <button value="risk" aria-pressed="false">Churn risk</button>
+    <button value="overview" aria-controls="overview" aria-pressed="true">Overview</button>
+    <button value="retention" aria-controls="retention" aria-pressed="false">Retention</button>
+    <button value="economics" aria-controls="economics" aria-pressed="false">Profitability</button>
+    <button value="risk" aria-controls="risk" aria-pressed="false">Churn risk</button>
   </nav>
   <div id="overview" class="screen">
   <div class="cards" id="cards" aria-live="polite"></div>
