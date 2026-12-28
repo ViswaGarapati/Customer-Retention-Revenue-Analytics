@@ -23,6 +23,12 @@ def write_table(stage, name, records):
 
 
 def watch_groups(watch):
+    """Summarize a risk-ranked watchlist for each population and channel.
+
+    The overall queue takes the top tenth across all accounts. Each channel
+    also gets its own cutoff, so combining channel queues can select different
+    accounts from the overall queue.
+    """
     groups = defaultdict(list)
     for row in watch:
         for key in ("All",row["channel"]):
