@@ -2,9 +2,9 @@
 
 **Which customers should a subscription business try to retain first?** In the last six months of this simulation, paid-search customers in months 1–3 cancelled at twice the monthly rate of customers in month 7 or later. Yet the older group accounted for **59.35% of cancelled monthly recurring revenue (MRR)**. The answer depends on whether the team wants to prevent early exits or protect revenue.
 
-[Decision brief](CASE_STUDY.md) · [Offline dashboard](output/dashboard.html) · [SQL guide](sql/) · [Methods and data model](METHODS.md) · [Data dictionary](output/README.md)
+**[Open live dashboard](https://viswagarapati.github.io/Customer-Retention-Revenue-Analytics/)** · [Decision brief](CASE_STUDY.md) · [Offline dashboard](output/dashboard.html) · [SQL guide](sql/) · [Methods and data model](METHODS.md) · [Data dictionary](output/README.md)
 
-This portfolio case follows **4,200 synthetic B2B accounts** across 34 months from January 2024 to October 2026. SQLite reconstructs 67,351 monthly histories from sparse contract changes. Python reconciles 50,811 bills, tests retention differences and evaluates next-month cancellation forecasts. All currency is INR.
+This portfolio case follows **4,200 synthetic B2B accounts** across 34 months from January 2024 to October 2026. SQLite reconstructs 67,351 customer-month records from sparse contract changes. Python reconciles 50,811 bills, tests retention differences and evaluates next-month cancellation forecasts. All currency is INR.
 
 ![Paid search, May to October 2026. Early customers cancel at a higher rate. The largest share of lost MRR comes from month seven onward.](output/tenure.svg)
 
@@ -20,7 +20,7 @@ This portfolio case follows **4,200 synthetic B2B accounts** across 34 months fr
 
 ## Explore without installing software
 
-Download [dashboard.html](output/dashboard.html) with GitHub’s **Download raw file** button and open it in a browser. It runs offline. Each view exports its own CSV.
+[Explore the live dashboard](https://viswagarapati.github.io/Customer-Retention-Revenue-Analytics/) in your browser. For offline access, download [dashboard.html](output/dashboard.html) with GitHub’s **Download raw file** button and open it in a browser. It runs offline. Each view exports its own CSV.
 
 1. **Overview** — Choose Paid search and switch from MRR to NRR. Compare growing sales with shrinking revenue from existing contracts.
 2. **Retention** — Compare churn by tenure, first exits, returns, confidence intervals and the cohort heatmap. The October cutoff includes the experiment planner and survival estimates.
