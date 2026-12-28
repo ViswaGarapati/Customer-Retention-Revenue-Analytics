@@ -1,4 +1,5 @@
 """Smoke-test the packaged HTML in a browser. Run after installing Playwright Chromium."""
+import csv
 import os
 
 from playwright.sync_api import sync_playwright
@@ -33,6 +34,12 @@ def inspect(browser):
     with page.expect_download() as info:
         page.click("#export")
     assert "scenario-inr" in info.value.suggested_filename
+    with info.value.path().open(encoding="utf-8", newline="") as stream:
+        scenario, = csv.DictReader(stream)
+    assert scenario["channel"] == "Paid search"
+    assert scenario["cutoff"] == "2026-10-01"
+    assert float(scenario["assumed_cac_inr"]) == 4500
+    assert float(scenario["margin"]) == .70
     page.select_option("#period",value="2026-09-01")
     page.click("button[value='risk']")
     assert page.locator("#period").is_disabled()
