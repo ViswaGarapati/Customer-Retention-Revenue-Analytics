@@ -40,8 +40,9 @@ def export_reports(db, stage, checks):
     )
     (stage / "tenure.svg").write_text(tenure_chart(data["tenure"]), encoding="utf-8")
     template = (ROOT / "dashboard.template.html").read_text(encoding="utf-8")
-    if template.count("__DATA__") != 1:
-        raise ValueError("Expected exactly one dashboard data placeholder")
+    for marker in ("__DATA__", "__SETTINGS__", "__DASHBOARD_JS__"):
+        if template.count(marker) != 1:
+            raise ValueError(f"Expected exactly one {marker} placeholder in the dashboard template")
     payload = json.dumps(data, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
     (stage / "dashboard.html").write_text(
         template.replace("__DATA__", payload).replace("__SETTINGS__", json.dumps(settings))
