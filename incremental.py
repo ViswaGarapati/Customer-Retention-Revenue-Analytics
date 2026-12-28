@@ -10,7 +10,12 @@ SOURCE = ROOT / "output/retention.sqlite"
 
 
 def refresh(dest, through, source=SOURCE):
-    """Append only. Late corrections require a fresh destination and a replay."""
+    """Append closed months through the inclusive cutoff and return the count.
+
+    Each month reads the preceding closing balance. The batch rolls back if a
+    month fails its row check. Repeating the same cutoff returns zero. Replay
+    into a fresh destination to include corrections to earlier months.
+    """
     dest = Path(dest)
     if dest.resolve() == source.resolve():
         raise ValueError("Use a separate database")
