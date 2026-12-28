@@ -82,6 +82,16 @@ class ContractTests(unittest.TestCase):
                 validate(self.db)
             self.db.rollback()
 
+    def test_successful_retry_counts_the_invoice_once(self):
+        self.db.execute("UPDATE payment_attempt SET collected=0 WHERE invoice_id=1")
+        self.db.execute("INSERT INTO payment_attempt VALUES (1,2,100)")
+        validate(self.db)
+        row = self.db.execute("""
+            SELECT invoices, billed, collected, failed, recovered, unpaid
+            FROM collections WHERE month='2024-01-01' AND channel='A'
+        """).fetchone()
+        self.assertEqual(tuple(row), (5, 500, 500, 1, 1, 0))
+
     def test_no_failures_gives_null_recovery_rate(self):
         billing = list(investigations())[3]
         rows = self.db.execute(billing).fetchall()
