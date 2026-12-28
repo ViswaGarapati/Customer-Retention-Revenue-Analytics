@@ -74,6 +74,12 @@ def adjusted_m6(db):
 
 
 def comparisons(db, risk):
+    """Report M6 activity differences and tests of activity and first exits.
+
+    The raw z-test pools the two rates under the equal-retention hypothesis.
+    Its difference interval instead uses each channel's observed variance.
+    Both signed estimates subtract partner retention from paid search.
+    """
     counts = {ch:(active,n) for ch, active, n in db.execute(
         "SELECT channel, SUM(active), SUM(cohort_size) FROM cohorts WHERE age=6 GROUP BY channel")}
     a, b = "Paid search", "Partner"
