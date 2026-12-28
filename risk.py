@@ -55,6 +55,11 @@ def behavioural_history(signups, months, seed=SEED):
 
 
 def features(row, use_activity):
+    """Use only information available at the end of the snapshot month.
+
+    Skip the date, account ID and next-month exit label. The behaviour
+    simulation can also supply active days, usage decline and ticket count.
+    """
     _, _, channel, age, price, down, retry, unpaid, _, *extra = row
     # Channel and tenure are the only drivers of baseline cancellation risk.
     x = [channel == "Paid search", channel == "Partner", age < 3, log1p(age),
