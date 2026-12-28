@@ -57,6 +57,15 @@ class Decisions(unittest.TestCase):
         self.assertEqual(price([100]*12,300,1,0,1)["payback_cycles"],3)
         self.assertLess(price([100]*12,0,1,.12,.05)["clv_inr"],6000)
 
+    def test_projection_starts_after_twelve_observed_cycles(self):
+        cash = [0] * 9 + [100, 200, 300]
+        year = price(cash, 650, 1, 0, .25, forecast_months=12)
+        extra = price(cash, 650, 1, 0, .25, forecast_months=13)
+        self.assertEqual(year["discounted_tail_inr"], 0)
+        self.assertEqual(extra["discounted_tail_inr"], 150)
+        self.assertEqual(extra["clv_inr"], 750)
+        self.assertIsNone(extra["payback_cycles"])
+
     def test_only_mature_cohorts_and_no_survivor_bias(self):
         rows = [("A","X",0,"1",2,0,200),("A","X",1,"2",2,0,0),
                 ("B","X",0,"2",500,0,100000)]
