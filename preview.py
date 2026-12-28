@@ -57,7 +57,12 @@ def growth_chart(drivers):
     return "\n".join([*svg, "</g></svg>\n"])
 
 def tenure_chart(dataset):
-    """Compare event rates and the share of gross cancellation losses."""
+    """Chart paid-search tenure bands over the last six reporting months.
+
+    Pool exits over opening customer-months within each band. The second
+    column uses a common denominator across bands, total cancelled MRR.
+    The monthly rate scale tops out at 10% and the loss share at 100%.
+    """
     fields, rows = dataset
     data = [dict(zip(fields,r)) for r in rows]
     months = sorted({r["month"] for r in data})[-6:]
